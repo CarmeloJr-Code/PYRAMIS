@@ -172,35 +172,6 @@ class ProductCatalogTest extends TestCase
             ->assertDontSeeText('Empty Shelf');
     }
 
-    public function test_the_home_page_counts_every_size_on_the_menu(): void
-    {
-        $cakes = Category::factory()->create(['name' => 'Ube Cakes']);
-        $ube = Product::factory()->for($cakes)->create(['name' => 'Ube Cake', 'slug' => 'ube-cake']);
-        $chobe = Product::factory()->for($cakes)->create(['name' => 'Chobe Cake', 'slug' => 'chobe-cake']);
-        $withdrawn = Product::factory()->for($cakes)->create(['name' => 'Old Cake', 'slug' => 'old-cake', 'is_active' => false]);
-
-        ProductVariant::factory()->for($ube)->count(2)->create();
-        ProductVariant::factory()->for($ube)->unavailable()->create();
-        ProductVariant::factory()->for($chobe)->create();
-        ProductVariant::factory()->for($withdrawn)->count(5)->create();
-
-        $this->get(route('home'))
-            ->assertOk()
-            ->assertSeeText('4 products');
-    }
-
-    public function test_the_home_page_shows_each_categorys_illustration(): void
-    {
-        $this->product('Ube Cake', Category::factory()->create(['name' => 'Ube Cakes', 'slug' => 'ube-cakes']));
-        $this->product('Seasonal Roll', Category::factory()->create(['name' => 'Seasonal', 'slug' => 'seasonal']));
-
-        $this->get(route('home'))
-            ->assertOk()
-            ->assertSee(asset('images/categories/ube-cakes.svg'), false)
-            ->assertSee(asset('images/product.svg'), false)
-            ->assertDontSee('images/categories/seasonal.svg', false);
-    }
-
     public function test_every_category_on_the_menu_board_has_its_own_illustration(): void
     {
         $this->seed(CatalogSeeder::class);
@@ -422,13 +393,34 @@ class ProductCatalogTest extends TestCase
             ->assertDontSeeText('See the menu');
     }
 
-    public function test_a_category_on_the_home_page_opens_the_menu_below_narrowed_to_it(): void
+    public function test_the_landing_page_opens_on_a_slim_banner_with_the_products_straight_under_it(): void
+    {
+        $this->product('Ube Cake', Category::factory()->create(['name' => 'Ube Cakes', 'slug' => 'ube-cakes']));
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSeeInOrder(['Ube cakes and pastries, baked in Malaybalay.', 'The menu', 'Ube Cake', 'How ordering works'])
+            ->assertDontSeeText('What we bake');
+    }
+
+    public function test_the_landing_page_shows_one_search_box_not_two(): void
+    {
+        $this->product('Ube Cake');
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('id="menu-search"', false)
+            ->assertDontSee('wire:model.live.debounce.300ms="search"', false);
+
+        $this->get(route('products.index'))
+            ->assertOk()
+            ->assertSee('wire:model.live.debounce.300ms="search"', false);
+    }
+
+    public function test_the_menu_on_the_landing_page_narrows_to_a_category(): void
     {
         $this->product('Ube Cake', Category::factory()->create(['name' => 'Ube Cakes', 'slug' => 'ube-cakes']));
         $this->product('Ensaymada', Category::factory()->create(['name' => 'Breads', 'slug' => 'breads']));
-
-        $this->get(route('home'))
-            ->assertSee('href="'.e(route('home', ['category' => 'ube-cakes'])).'#menu"', false);
 
         $this->get(route('home', ['category' => 'ube-cakes']))
             ->assertOk()

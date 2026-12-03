@@ -136,15 +136,18 @@ new #[Layout('layouts::storefront')] #[Title('Products')] class extends Componen
     </header>
 
     <div class="flex flex-col gap-4">
-        <div class="max-w-md">
-            <flux:input
-                type="search"
-                wire:model.live.debounce.300ms="search"
-                icon="magnifying-glass"
-                :placeholder="__('Search the menu')"
-                :aria-label="__('Search the menu')"
-            />
-        </div>
+        {{-- On the landing page the banner holds the search, so one box is shown, not two. --}}
+        @unless ($embedded)
+            <div class="max-w-md">
+                <flux:input
+                    type="search"
+                    wire:model.live.debounce.300ms="search"
+                    icon="magnifying-glass"
+                    :placeholder="__('Search the menu')"
+                    :aria-label="__('Search the menu')"
+                />
+            </div>
+        @endunless
 
         <nav class="flex flex-wrap gap-2">
             <button

@@ -14,8 +14,12 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 new #[Title('Finished goods')] class extends Component {
+    use WithFileUploads;
+
     #[Url(as: 'outlet', except: 0)]
     public int $outletId = 0;
 
@@ -26,6 +30,13 @@ new #[Title('Finished goods')] class extends Component {
     public string $direction = 'in';
 
     public string $note = '';
+
+    /**
+     * A photo of the spoilage or damage, asked of every removal.
+     *
+     * @var TemporaryUploadedFile|null
+     */
+    public $evidence = null;
 
     /**
      * Authorize every entry into the component, not just the route.
@@ -123,6 +134,7 @@ new #[Title('Finished goods')] class extends Component {
         }
 
         return ProductStockMovement::query()
+            ->withoutEvidence()
             ->at($outlet)
             ->with(['productVariant.product', 'recordedBy', 'productionRun'])
             ->orderByDesc('occurred_at')
@@ -150,6 +162,17 @@ new #[Title('Finished goods')] class extends Component {
             'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
             'direction' => ['required', Rule::in(['in', 'out'])],
             'note' => ['required', 'string', 'max:255'],
+            // Proof of why stock left the shelf. Asked of every removal, never
+            // of an addition.
+            'evidence' => [
+                Rule::requiredIf($this->direction === 'out'),
+                'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096',
+            ],
+        ], [
+            'evidence.required' => __('Attach a photo of the spoilage or damage.'),
+            'evidence.image' => __('The photo must be a PNG, JPG or WebP image.'),
+            'evidence.mimes' => __('The photo must be a PNG, JPG or WebP image.'),
+            'evidence.max' => __('The photo must be 4 MB or smaller.'),
         ]);
 
         $outlet = $this->outlet;
@@ -173,6 +196,7 @@ new #[Title('Finished goods')] class extends Component {
                 ProductStockMovementType::Adjustment,
                 $quantity,
                 $validated['note'],
+                evidence: $validated['direction'] === 'out' ? $this->evidence : null,
             );
         } catch (\RuntimeException $exception) {
             $this->addError('quantity', $exception->getMessage());
@@ -180,7 +204,10 @@ new #[Title('Finished goods')] class extends Component {
             return;
         }
 
-        $this->reset('quantity', 'note');
+        $this->reset('quantity', 'note', 'evidence');
+
+        // The file input is the browser's, so it is cleared there.
+        $this->dispatch('stock-corrected');
 
         unset($this->variants, $this->inStock, $this->onHand, $this->movements);
 
@@ -306,6 +333,17 @@ new #[Title('Finished goods')] class extends Component {
                                             @else
                                                 {{ $movement->note ?? $movement->type->label() }}
                                             @endif
+
+                                            @if ($movement->hasEvidence())
+                                                <a
+                                                    href="{{ route('employee.inventory.evidence', $movement) }}"
+                                                    target="_blank"
+                                                    rel="noopener"
+                                                    class="ms-1 inline-flex items-center gap-1 text-accent-content underline"
+                                                >
+                                                    <flux:icon.photo variant="micro" />{{ __('Photo') }}
+                                                </a>
+                                            @endif
                                         </flux:table.cell>
                                         <flux:table.cell>{{ $movement->recordedBy->name }}</flux:table.cell>
                                     </flux:table.row>
@@ -319,7 +357,7 @@ new #[Title('Finished goods')] class extends Component {
             <div class="lg:col-span-2">
                 <flux:card>
                     <flux:heading size="lg">{{ __('Correct the count') }}</flux:heading>
-                    <flux:text class="mt-2">{{ __('Use this for a miscount or a lost tray. Baking and restocks are recorded on their own.') }}</flux:text>
+                    <flux:text class="mt-2">{{ __('Use this for a miscount, spoilage or damage. Removing stock needs a photo as proof. Baking and restocks are recorded on their own.') }}</flux:text>
 
                     <form wire:submit="adjust" class="mt-4 flex flex-col gap-4">
                         <flux:select wire:model="product_variant_id" :label="__('Size')" required>
@@ -331,7 +369,7 @@ new #[Title('Finished goods')] class extends Component {
                             @endforeach
                         </flux:select>
 
-                        <flux:radio.group wire:model="direction" :label="__('Direction')" variant="segmented">
+                        <flux:radio.group wire:model.live="direction" :label="__('Direction')" variant="segmented">
                             <flux:radio value="in" :label="__('Add')" />
                             <flux:radio value="out" :label="__('Remove')" />
                         </flux:radio.group>
@@ -351,7 +389,90 @@ new #[Title('Finished goods')] class extends Component {
 
                         <flux:input wire:model="note" :label="__('Reason')" maxlength="255" required />
 
-                        <flux:button variant="primary" type="submit">{{ __('Record correction') }}</flux:button>
+                        {{-- Shown only for a removal. A phone photo is several megabytes and
+                             is kept in the database, so the browser shrinks it to 1600px of
+                             JPEG before it is sent, as for expense receipts. What it cannot
+                             decode goes up as it is, and the rules in adjust() decide. --}}
+                        @if ($direction === 'out')
+                        <div
+                            wire:key="evidence-field"
+                            class="flex flex-col gap-2"
+                            x-data="{
+                                uploading: false,
+                                async pick(event) {
+                                    const original = event.target.files[0];
+
+                                    if (! original) {
+                                        return;
+                                    }
+
+                                    const file = await this.shrink(original).catch(() => original);
+                                    const done = () => this.uploading = false;
+
+                                    this.uploading = true;
+                                    this.$wire.upload('evidence', file, done, done);
+                                },
+                                shrink(file) {
+                                    return new Promise((resolve, reject) => {
+                                        const image = new Image();
+                                        const url = URL.createObjectURL(file);
+
+                                        image.onload = () => {
+                                            const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+                                            const canvas = document.createElement('canvas');
+                                            canvas.width = Math.round(image.naturalWidth * scale);
+                                            canvas.height = Math.round(image.naturalHeight * scale);
+
+                                            const context = canvas.getContext('2d');
+                                            context.fillStyle = '#fff';
+                                            context.fillRect(0, 0, canvas.width, canvas.height);
+                                            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+                                            URL.revokeObjectURL(url);
+
+                                            canvas.toBlob(
+                                                (blob) => blob ? resolve(new File([blob], 'evidence.jpg', { type: 'image/jpeg' })) : reject(),
+                                                'image/jpeg',
+                                                0.8,
+                                            );
+                                        };
+                                        image.onerror = () => {
+                                            URL.revokeObjectURL(url);
+                                            reject();
+                                        };
+                                        image.src = url;
+                                    });
+                                },
+                            }"
+                            x-on:stock-corrected.window="$refs.evidence.value = ''"
+                        >
+                            <label for="evidence" class="text-sm font-medium">{{ __('Photo of the spoilage or damage') }}</label>
+
+                            <input
+                                id="evidence"
+                                x-ref="evidence"
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                x-on:change="pick($event)"
+                                class="text-sm text-zinc-600 file:me-3 file:rounded-lg file:border-0 file:bg-zinc-100 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-zinc-700 hover:file:bg-zinc-200 dark:text-zinc-300 dark:file:bg-zinc-700 dark:file:text-zinc-100"
+                            >
+                            <p class="text-xs text-zinc-500">{{ __('Needed for every removal. Take a photo or choose one. PNG, JPG or WebP.') }}</p>
+                            <p x-show="uploading" x-cloak class="text-xs text-zinc-500">{{ __('Uploading…') }}</p>
+
+                            @if ($evidence !== null && $evidence->isPreviewable())
+                                <img
+                                    src="{{ $evidence->temporaryUrl() }}"
+                                    alt="{{ __('The photo being attached') }}"
+                                    class="max-h-48 self-start rounded-lg border border-zinc-200 dark:border-zinc-700"
+                                >
+                            @endif
+
+                            @error('evidence')
+                                <flux:text class="text-danger">{{ $message }}</flux:text>
+                            @enderror
+                        </div>
+                        @endif
+
+                        <flux:button variant="primary" type="submit" wire:loading.attr="disabled" wire:target="evidence,adjust">{{ __('Record correction') }}</flux:button>
                     </form>
                 </flux:card>
             </div>

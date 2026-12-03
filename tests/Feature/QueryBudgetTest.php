@@ -115,6 +115,7 @@ class QueryBudgetTest extends TestCase
             'workforce' => route('employee.workforce'),
             'messages' => route('employee.messages.index'),
             'storefront.menu' => route('products.index'),
+            'storefront.home' => route('home'),
         ];
     }
 

@@ -38,7 +38,7 @@ class MenuSearchTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSeeHtmlInOrder([
-                'action="'.route('products.index').'"',
+                'action="'.route('home').'#menu"',
                 'method="get"',
                 'role="search"',
                 'name="q"',
@@ -146,5 +146,16 @@ class MenuSearchTest extends TestCase
         Livewire::withQueryParams(['q' => 'ube'])
             ->test('pages::storefront.products')
             ->assertSet('search', 'ube');
+    }
+
+    public function test_a_search_on_the_home_page_narrows_the_menu_shown_there(): void
+    {
+        $this->product('Chocolate Cake');
+        $this->product('Ube Custard Cake');
+
+        $this->get(route('home', ['q' => 'chocolate']))
+            ->assertOk()
+            ->assertSeeText('Chocolate Cake')
+            ->assertDontSeeText('Ube Custard Cake');
     }
 }

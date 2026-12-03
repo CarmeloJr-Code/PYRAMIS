@@ -407,4 +407,39 @@ class ProductCatalogTest extends TestCase
             ->assertDontSee(route('employee.products.index'))
             ->assertDontSee(route('employee.dashboard'));
     }
+
+    public function test_the_home_page_shows_the_whole_menu_without_a_button_to_reach_it(): void
+    {
+        $this->product('Ube Cake');
+        $this->product('Chobe Cake');
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('id="menu"', false)
+            ->assertSee('<h2 class="text-3xl font-semibold tracking-tight">The menu</h2>', false)
+            ->assertSeeText('Ube Cake')
+            ->assertSeeText('Chobe Cake')
+            ->assertDontSeeText('See the menu');
+    }
+
+    public function test_a_category_on_the_home_page_opens_the_menu_below_narrowed_to_it(): void
+    {
+        $this->product('Ube Cake', Category::factory()->create(['name' => 'Ube Cakes', 'slug' => 'ube-cakes']));
+        $this->product('Ensaymada', Category::factory()->create(['name' => 'Breads', 'slug' => 'breads']));
+
+        $this->get(route('home'))
+            ->assertSee('href="'.e(route('home', ['category' => 'ube-cakes'])).'#menu"', false);
+
+        $this->get(route('home', ['category' => 'ube-cakes']))
+            ->assertOk()
+            ->assertSeeText('Ube Cake')
+            ->assertDontSeeText('Ensaymada');
+    }
+
+    public function test_the_menu_page_on_its_own_keeps_its_main_heading(): void
+    {
+        $this->get(route('products.index'))
+            ->assertOk()
+            ->assertSee('<h1 class="text-3xl font-semibold tracking-tight">The menu</h1>', false);
+    }
 }

@@ -31,7 +31,6 @@ class CustomerJourneyTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($pickupDate): void {
             $browser->visit('/')
                 ->assertSee('Ube cakes and pastries, baked in Malaybalay.')
-                ->clickLink('See the menu')
 
                 ->waitForText('The menu')
                 ->assertSee('Ube Cake')
@@ -86,7 +85,6 @@ class CustomerJourneyTest extends DuskTestCase
 
         $this->browse(function (Browser $browser): void {
             $browser->visit('/')
-                ->clickLink('See the menu')
                 ->waitForText('The menu')
                 ->clickLink('Ube Cake')
                 ->waitForText('Pre-order')

@@ -73,6 +73,8 @@ final class BuildForecastContext
      *     demand: array{units_sold: int, sales: int, takings: int, daily_average: float, recent_units: int, previous_units: int, change: float|null, trend_factor: float, projected_units: int},
      *     production: array{units_produced: int, runs: int, daily_average: float},
      *     weekdays: list<array{weekday: string, days_observed: int, units: int, average: float}>,
+     *     history: list<array{day: string, units: int}>,
+     *     projection: list<array{day: string, units: float}>,
      *     products: list<array{product_variant_id: int, product: string, size: string, units_sold: int, daily_average: float, recent_units: int, previous_units: int, change: float|null, trend_factor: float, projected_units: int, stock_on_hand: int, shortfall: int, has_recipe: bool}>,
      *     ingredients: list<array{ingredient_id: int, name: string, unit: string, stock: float, daily_usage: float, needed_for_horizon: float, shortfall: float, days_of_cover: float|null, reorder_level: float, below_reorder: bool, needs_attention: bool}>
      * }
@@ -109,12 +111,16 @@ final class BuildForecastContext
         // shape, so the two can never disagree.
         $daily = Sale::dailyTakings($window->from(), $window->to());
 
+        $demand = $this->demand($daily, $window, $recent, $previous, $horizonDays);
+
         return [
             'window' => $this->describe($window),
             'horizon' => $this->describe($horizon),
-            'demand' => $this->demand($daily, $window, $recent, $previous, $horizonDays),
+            'demand' => $demand,
             'production' => $this->production($window),
             'weekdays' => $this->weekdays($daily, $window),
+            'history' => $this->history($daily, $window),
+            'projection' => $this->projection($horizon, $demand),
             'products' => $this->products($window, $recent, $previous, $horizonDays),
             'ingredients' => $this->ingredients($window, $horizonDays),
         ];
@@ -179,6 +185,46 @@ final class BuildForecastContext
             'runs' => ProductionRun::runsLogged($window->from(), $window->to()),
             'daily_average' => round($produced / $window->days(), 2),
         ];
+    }
+
+    /**
+     * Units sold on every day of the window, a quiet day counted as zero, so a
+     * chart of it has no gaps that look like missing records.
+     *
+     * @param  Collection<int, array{day: string, sales: int, units: int, takings: int}>  $daily
+     * @return list<array{day: string, units: int}>
+     */
+    private function history(Collection $daily, ReportRange $window): array
+    {
+        $unitsByDay = $daily->keyBy('day')->map(fn (array $row): int => $row['units']);
+
+        $history = [];
+
+        for ($day = $window->start; $day->lessThanOrEqualTo($window->end); $day = $day->addDay()) {
+            $history[] = ['day' => $day->toDateString(), 'units' => $unitsByDay->get($day->toDateString(), 0)];
+        }
+
+        return $history;
+    }
+
+    /**
+     * The same rate as the projected total, laid out one day at a time across
+     * the horizon so it can be drawn after the history.
+     *
+     * @param  array{daily_average: float, trend_factor: float}  $demand
+     * @return list<array{day: string, units: float}>
+     */
+    private function projection(ReportRange $horizon, array $demand): array
+    {
+        $rate = round($demand['daily_average'] * $demand['trend_factor'], 2);
+
+        $projection = [];
+
+        for ($day = $horizon->start; $day->lessThanOrEqualTo($horizon->end); $day = $day->addDay()) {
+            $projection[] = ['day' => $day->toDateString(), 'units' => $rate];
+        }
+
+        return $projection;
     }
 
     /**

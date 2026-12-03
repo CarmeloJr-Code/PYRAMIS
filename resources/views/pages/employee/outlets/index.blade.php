@@ -79,7 +79,7 @@ new #[Title('Outlets')] class extends Component {
             <flux:callout.text>{{ __('Customers cannot pre-order until at least one outlet is open for pickup.') }}</flux:callout.text>
         </flux:callout>
     @else
-        <div class="overflow-x-auto">
+        <x-scroll-box>
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Outlet') }}</flux:table.column>
@@ -120,6 +120,6 @@ new #[Title('Outlets')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
     @endif
 </section>

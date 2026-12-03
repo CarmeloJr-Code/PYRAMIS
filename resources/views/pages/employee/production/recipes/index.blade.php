@@ -102,7 +102,7 @@ new #[Title('Recipes')] class extends Component {
             <flux:callout.text>{{ __('No size matches, or the catalogue is empty.') }}</flux:callout.text>
         </flux:callout>
     @else
-        <div class="overflow-x-auto">
+        <x-scroll-box>
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Product') }}</flux:table.column>
@@ -150,6 +150,6 @@ new #[Title('Recipes')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
     @endif
 </section>

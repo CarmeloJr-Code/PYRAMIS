@@ -274,27 +274,41 @@ new #[Title('Sales forecast')] class extends Component {
         </flux:card>
     </div>
 
-    <flux:heading size="lg" class="mt-8">{{ __('Busiest days of the week') }}</flux:heading>
-    <flux:text class="mt-1">{{ __('Average number sold on each day of the week.') }}</flux:text>
+    <div class="mt-8 grid gap-4 lg:grid-cols-3">
+        <flux:card class="lg:col-span-2">
+            <flux:heading size="lg">{{ __('Sales so far and what to expect') }}</flux:heading>
+            <flux:text class="mt-1">{{ __('Items sold each day. The dashed line is the expected number per day from here.') }}</flux:text>
 
-    @php($busiest = collect($this->outlook['weekdays'])->max('average'))
+            <x-chart.line
+                class="mt-4"
+                :points="array_map(fn (array $day): array => ['label' => \Carbon\CarbonImmutable::parse($day['day'])->format('j M'), 'value' => $day['units']], $this->outlook['history'])"
+                :projection="array_map(fn (array $day): array => ['label' => \Carbon\CarbonImmutable::parse($day['day'])->format('j M'), 'value' => $day['units']], $this->outlook['projection'])"
+                :label="__('Items sold per day over the last :days days, and about :rate per day expected next.', [
+                    'days' => $this->outlook['window']['days'],
+                    'rate' => number_format($this->outlook['projection'][0]['units'] ?? 0, 1),
+                ])"
+                :value-label="__('Sold')"
+                :projection-label="__('Expected')"
+            />
+        </flux:card>
 
-    <div class="mt-4 grid gap-3 sm:grid-cols-7">
-        @foreach ($this->outlook['weekdays'] as $weekday)
-            <div class="rounded-lg border border-zinc-200 p-3 dark:border-zinc-700" wire:key="weekday-{{ $weekday['weekday'] }}">
-                <span class="text-xs font-medium tracking-wide text-zinc-500 uppercase">{{ substr($weekday["weekday"], 0, 3) }}</span>
-                <p class="mt-1 text-xl font-semibold">{{ number_format($weekday['average'], 1) }}</p>
-                <div class="mt-2 h-1.5 w-full rounded-full bg-zinc-100 dark:bg-zinc-700">
-                    <div
-                        class="h-1.5 rounded-full bg-orchid-500"
-                        style="width: {{ $busiest > 0 ? round($weekday['average'] / $busiest * 100, 1) : 0 }}%"
-                    ></div>
-                </div>
-                <p class="mt-2 text-xs text-zinc-500">
-                    {{ trans_choice('{1} :count day counted|[2,*] :count days counted', $weekday['days_observed'], ['count' => $weekday['days_observed']]) }}
-                </p>
-            </div>
-        @endforeach
+        <flux:card>
+            <flux:heading size="lg">{{ __('Busiest days of the week') }}</flux:heading>
+            <flux:text class="mt-1">{{ __('Average number sold on each day of the week.') }}</flux:text>
+
+            @php($busiestDay = collect($this->outlook['weekdays'])->sortByDesc('average')->first())
+
+            <x-chart.columns
+                class="mt-4"
+                :rows="array_map(fn (array $weekday): array => [
+                    'label' => substr($weekday['weekday'], 0, 3),
+                    'value' => $weekday['average'],
+                    'display' => number_format($weekday['average'], 1),
+                    'hint' => trans_choice('{1} :count day counted|[2,*] :count days counted', $weekday['days_observed'], ['count' => $weekday['days_observed']]),
+                ], $this->outlook['weekdays'])"
+                :label="__('Average sold on each day of the week. Busiest: :day.', ['day' => $busiestDay['weekday'] ?? '—'])"
+            />
+        </flux:card>
     </div>
 
     <flux:heading size="lg" class="mt-8">{{ __('Products that may run short') }}</flux:heading>
@@ -308,7 +322,25 @@ new #[Title('Sales forecast')] class extends Component {
             <flux:callout.text>{{ __('No product is for sale right now.') }}</flux:callout.text>
         </flux:callout>
     @else
-        <div class="mt-4 overflow-x-auto">
+        @php($topProducts = collect($this->outlook['products'])->sortByDesc('projected_units')->take(8)->values())
+
+        <flux:card class="mt-4">
+            <flux:heading>{{ __('Top :count by expected sales', ['count' => $topProducts->count()]) }}</flux:heading>
+            <x-chart.bars
+                class="mt-4"
+                :rows="$topProducts->map(fn (array $row): array => [
+                    'label' => $row['product'].' · '.$row['size'],
+                    'value' => $row['projected_units'],
+                    'color' => $row['shortfall'] > 0 ? 'amber' : 'accent',
+                    'compare' => $row['stock_on_hand'],
+                ])->all()"
+                :label="__('Expected sales compared with what is in stock, for the :count best sellers.', ['count' => $topProducts->count()])"
+                :value-label="__('Expected sales (amber: may run short)')"
+                :compare-label="__('In stock')"
+            />
+        </flux:card>
+
+        <x-scroll-box class="mt-4" :label="__('All products')">
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Product') }}</flux:table.column>
@@ -352,7 +384,7 @@ new #[Title('Sales forecast')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
     @endif
 
     <flux:heading size="lg" class="mt-8">{{ __('Ingredients that may run out') }}</flux:heading>
@@ -366,7 +398,30 @@ new #[Title('Sales forecast')] class extends Component {
             <flux:callout.text>{{ __('No ingredients have been added yet.') }}</flux:callout.text>
         </flux:callout>
     @else
-        <div class="mt-4 overflow-x-auto">
+        @php($soonest = collect($this->outlook['ingredients'])->whereNotNull('days_of_cover')->sortBy('days_of_cover')->take(8)->values())
+
+        @if ($soonest->isNotEmpty())
+            <flux:card class="mt-4">
+                <flux:heading>{{ __('Days left, soonest to run out first') }}</flux:heading>
+                <x-chart.bars
+                    class="mt-4"
+                    :rows="$soonest->map(fn (array $row): array => [
+                        'label' => $row['name'],
+                        'value' => $row['days_of_cover'],
+                        'display' => __(':count days', ['count' => number_format($row['days_of_cover'], 1)]),
+                        'color' => $row['below_reorder'] ? 'red' : ($row['needs_attention'] ? 'amber' : 'green'),
+                    ])->all()"
+                    :label="__('How many days each ingredient will last. :name runs out first.', ['name' => $soonest->first()['name']])"
+                />
+                <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
+                    <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-red-500"></span>{{ __('Reorder now') }}</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-amber-500"></span>{{ __('Not enough') }}</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-green-500"></span>{{ __('Enough') }}</span>
+                </p>
+            </flux:card>
+        @endif
+
+        <x-scroll-box class="mt-4" :label="__('All ingredients')">
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Ingredient') }}</flux:table.column>
@@ -404,7 +459,7 @@ new #[Title('Sales forecast')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
     @endif
 
     <flux:separator variant="subtle" class="my-6" />
@@ -491,7 +546,7 @@ new #[Title('Sales forecast')] class extends Component {
                         {{ __('No baking ideas this time.') }}
                     </flux:text>
                 @else
-                    <div class="mt-2 overflow-x-auto">
+                    <x-scroll-box class="mt-2">
                         <flux:table>
                             <flux:table.columns>
                                 <flux:table.column>{{ __('Size') }}</flux:table.column>
@@ -518,7 +573,7 @@ new #[Title('Sales forecast')] class extends Component {
                                 @endforeach
                             </flux:table.rows>
                         </flux:table>
-                    </div>
+                    </x-scroll-box>
                 @endif
 
                 <flux:heading size="sm" class="mt-6">{{ __('Ingredient ideas') }}</flux:heading>
@@ -528,7 +583,7 @@ new #[Title('Sales forecast')] class extends Component {
                         {{ __('No ingredient ideas this time.') }}
                     </flux:text>
                 @else
-                    <div class="mt-2 overflow-x-auto">
+                    <x-scroll-box class="mt-2">
                         <flux:table>
                             <flux:table.columns>
                                 <flux:table.column>{{ __('Ingredient') }}</flux:table.column>
@@ -555,7 +610,7 @@ new #[Title('Sales forecast')] class extends Component {
                                 @endforeach
                             </flux:table.rows>
                         </flux:table>
-                    </div>
+                    </x-scroll-box>
                 @endif
 
                 <flux:text class="mt-4 text-sm text-zinc-500">

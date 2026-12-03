@@ -239,7 +239,7 @@ new #[Title('Finished goods')] class extends Component {
                         </flux:callout.text>
                     </flux:callout>
                 @else
-                    <div class="overflow-x-auto">
+                    <x-scroll-box>
                         <flux:table>
                             <flux:table.columns>
                                 <flux:table.column>{{ __('Product') }}</flux:table.column>
@@ -266,7 +266,7 @@ new #[Title('Finished goods')] class extends Component {
                                 @endforeach
                             </flux:table.rows>
                         </flux:table>
-                    </div>
+                    </x-scroll-box>
                 @endif
 
                 <flux:heading size="lg" class="mt-8">{{ __('Recent movements') }}</flux:heading>
@@ -278,7 +278,7 @@ new #[Title('Finished goods')] class extends Component {
                         <flux:callout.text>{{ __('No finished goods have moved here yet.') }}</flux:callout.text>
                     </flux:callout>
                 @else
-                    <div class="mt-4 overflow-x-auto">
+                    <x-scroll-box class="mt-4">
                         <flux:table>
                             <flux:table.columns>
                                 <flux:table.column>{{ __('When') }}</flux:table.column>
@@ -312,7 +312,7 @@ new #[Title('Finished goods')] class extends Component {
                                 @endforeach
                             </flux:table.rows>
                         </flux:table>
-                    </div>
+                    </x-scroll-box>
                 @endif
             </div>
 

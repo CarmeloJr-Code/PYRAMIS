@@ -171,7 +171,24 @@ new #[Title('Workforce report')] class extends Component {
     <flux:heading size="lg" class="mt-8">{{ __('By employee') }}</flux:heading>
     <flux:text class="mt-1">{{ __('What each employee was rostered for, and what they put on the record.') }}</flux:text>
 
-    <div class="mt-4 overflow-x-auto">
+    @php($rostered = collect($this->employees)->where('minutes', '>', 0)->sortByDesc('minutes')->values())
+
+    @if ($rostered->isNotEmpty())
+        <flux:card class="mt-4">
+            <flux:heading>{{ __('Hours rostered') }}</flux:heading>
+            <x-chart.bars
+                class="mt-4"
+                :rows="$rostered->map(fn (array $row): array => [
+                    'label' => $row['name'],
+                    'value' => $row['minutes'],
+                    'display' => $this->asHours($row['minutes']),
+                ])->all()"
+                :label="__('Hours rostered for each employee.')"
+            />
+        </flux:card>
+    @endif
+
+    <x-scroll-box class="mt-4">
         <flux:table>
             <flux:table.columns>
                 <flux:table.column>{{ __('Employee') }}</flux:table.column>
@@ -204,7 +221,7 @@ new #[Title('Workforce report')] class extends Component {
                 @endforeach
             </flux:table.rows>
         </flux:table>
-    </div>
+    </x-scroll-box>
 
     <flux:heading size="lg" class="mt-8">{{ __('Schedules') }}</flux:heading>
 
@@ -214,7 +231,7 @@ new #[Title('Workforce report')] class extends Component {
             <flux:callout.text>{{ __('No shift starts on these days.') }}</flux:callout.text>
         </flux:callout>
     @else
-        <div class="mt-4 overflow-x-auto">
+        <x-scroll-box class="mt-4">
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Shift') }}</flux:table.column>
@@ -244,6 +261,6 @@ new #[Title('Workforce report')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
     @endif
 </section>

@@ -98,7 +98,7 @@ new #[Title('Product categories')] class extends Component {
     <flux:separator variant="subtle" class="my-6" />
 
     <div class="grid gap-8 lg:grid-cols-3">
-        <div class="overflow-x-auto lg:col-span-2">
+        <x-scroll-box class="lg:col-span-2">
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Category') }}</flux:table.column>
@@ -114,7 +114,7 @@ new #[Title('Product categories')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
 
         <div>
             <flux:card>

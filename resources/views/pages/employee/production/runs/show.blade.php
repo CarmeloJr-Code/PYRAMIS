@@ -64,7 +64,7 @@ new class extends Component {
     <flux:heading size="lg">{{ __('What it used') }}</flux:heading>
     <flux:text class="mt-1">{{ __('What this bake actually used, from the stock records. Later recipe changes don\'t affect it.') }}</flux:text>
 
-    <div class="mt-4 overflow-x-auto">
+    <x-scroll-box class="mt-4">
         <flux:table>
             <flux:table.columns>
                 <flux:table.column>{{ __('Ingredient') }}</flux:table.column>
@@ -82,5 +82,5 @@ new class extends Component {
                 @endforeach
             </flux:table.rows>
         </flux:table>
-    </div>
+    </x-scroll-box>
 </section>

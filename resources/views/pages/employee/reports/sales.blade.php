@@ -111,6 +111,26 @@ new #[Title('Sales report')] class extends Component {
     }
 
     /**
+     * Every day in the range, a day with nothing on it counted as zero, so the
+     * chart has no gaps that look like missing records.
+     *
+     * @return list<array{label: string, value: int|float}>
+     */
+    #[Computed]
+    public function chartDays(): array
+    {
+        $byDay = $this->daily->keyBy('day');
+        $days = [];
+
+        for ($day = $this->range->start; $day->lessThanOrEqualTo($this->range->end); $day = $day->addDay()) {
+            $row = $byDay->get($day->toDateString(), ['takings' => 0]);
+            $days[] = ['label' => $day->format('j M'), 'value' => $row['takings'] / 100];
+        }
+
+        return $days;
+    }
+
+    /**
      * The busiest day's takings, so the bars have something to scale against.
      */
     #[Computed]
@@ -227,9 +247,19 @@ new #[Title('Sales report')] class extends Component {
             <flux:callout.text>{{ __('Nothing was rung up on these days at this location.') }}</flux:callout.text>
         </flux:callout>
     @else
+        <flux:card class="mt-8">
+            <flux:heading size="lg">{{ __('Takings each day') }}</flux:heading>
+            <x-chart.line
+                class="mt-4"
+                :points="$this->chartDays"
+                prefix="₱"
+                :label="__('Takings each day from :from to :to.', ['from' => $this->range->from(), 'to' => $this->range->to()])"
+            />
+        </flux:card>
+
         <flux:heading size="lg" class="mt-8">{{ __('Day by day') }}</flux:heading>
 
-        <div class="mt-4 overflow-x-auto">
+        <x-scroll-box class="mt-4">
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Day') }}</flux:table.column>
@@ -258,11 +288,26 @@ new #[Title('Sales report')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
 
         <flux:heading size="lg" class="mt-8">{{ __('By product') }}</flux:heading>
 
-        <div class="mt-4 overflow-x-auto">
+        @php($topProducts = $this->byProduct->sortByDesc('takings')->take(8)->values())
+
+        <flux:card class="mt-4">
+            <flux:heading>{{ __('Top :count by takings', ['count' => $topProducts->count()]) }}</flux:heading>
+            <x-chart.bars
+                class="mt-4"
+                :rows="$topProducts->map(fn (array $row): array => [
+                    'label' => $row['product'].' · '.$row['size'],
+                    'value' => $row['takings'],
+                    'display' => '₱'.number_format($row['takings'] / 100, 2),
+                ])->all()"
+                :label="__('Takings for the :count best-selling sizes.', ['count' => $topProducts->count()])"
+            />
+        </flux:card>
+
+        <x-scroll-box class="mt-4">
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Product') }}</flux:table.column>
@@ -282,12 +327,23 @@ new #[Title('Sales report')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
 
         <flux:heading size="lg" class="mt-8">{{ __('By outlet') }}</flux:heading>
         <flux:text class="mt-1">{{ __('Every location over the same dates, no matter what the filter above is set to.') }}</flux:text>
 
-        <div class="mt-4 overflow-x-auto">
+        <flux:card class="mt-4">
+            <x-chart.bars
+                :rows="$this->byOutlet->sortByDesc('takings')->map(fn (array $row): array => [
+                    'label' => $row['name'],
+                    'value' => $row['takings'],
+                    'display' => '₱'.number_format($row['takings'] / 100, 2),
+                ])->values()->all()"
+                :label="__('Takings at each outlet.')"
+            />
+        </flux:card>
+
+        <x-scroll-box class="mt-4">
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Outlet') }}</flux:table.column>
@@ -307,6 +363,6 @@ new #[Title('Sales report')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
     @endif
 </section>

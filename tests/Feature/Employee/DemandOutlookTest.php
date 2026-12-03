@@ -332,4 +332,59 @@ class DemandOutlookTest extends TestCase
             ->assertSee('This is an estimate, not a guarantee')
             ->assertSeeText('Nothing on this page changes stock, baking, orders or schedules');
     }
+
+    public function test_the_history_lists_every_day_of_the_window_with_quiet_days_at_zero(): void
+    {
+        $this->sell('2026-06-10', 8);
+        $this->sell('2026-06-12', 6);
+
+        $history = collect($this->outlook()['history']);
+
+        $this->assertCount(28, $history);
+        $this->assertSame(['day' => '2026-05-19', 'units' => 0], $history->first());
+        $this->assertSame(['day' => '2026-06-15', 'units' => 0], $history->last());
+        $this->assertSame(8, $history->firstWhere('day', '2026-06-10')['units']);
+        $this->assertSame(0, $history->firstWhere('day', '2026-06-11')['units']);
+        $this->assertSame(14, $history->sum('units'));
+    }
+
+    public function test_the_projection_spreads_the_expected_rate_across_the_horizon(): void
+    {
+        $this->sell('2026-06-10', 8);
+        $this->sell('2026-06-12', 6);
+
+        $outlook = $this->outlook();
+        $rate = round($outlook['demand']['daily_average'] * $outlook['demand']['trend_factor'], 2);
+
+        $this->assertCount(7, $outlook['projection']);
+        $this->assertSame('2026-06-16', $outlook['projection'][0]['day']);
+        $this->assertSame('2026-06-22', $outlook['projection'][6]['day']);
+
+        foreach ($outlook['projection'] as $day) {
+            $this->assertSame($rate, $day['units']);
+        }
+    }
+
+    public function test_the_screen_shows_the_forecast_as_charts(): void
+    {
+        $whole = $this->variant('Ube Cake', 'Whole');
+
+        $this->sell('2026-06-10', 20, $whole);
+
+        Livewire::actingAs(User::factory()->administrator()->create())
+            ->test('pages::employee.forecast')
+            ->assertSee('Sales so far and what to expect')
+            ->assertSee('Busiest days of the week')
+            ->assertSee('Top 1 by expected sales')
+            ->assertSee('Ube Cake · Whole');
+    }
+
+    public function test_a_screen_with_nothing_sold_still_draws_without_errors(): void
+    {
+        Livewire::actingAs(User::factory()->administrator()->create())
+            ->test('pages::employee.forecast')
+            ->assertOk()
+            ->assertSee('Sales so far and what to expect')
+            ->assertDontSee('Days left, soonest to run out first');
+    }
 }

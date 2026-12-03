@@ -151,7 +151,7 @@ new #[Title('Inventory report')] class extends Component {
             <flux:callout.text>{{ __('No ingredient has been added to the stockroom.') }}</flux:callout.text>
         </flux:callout>
     @else
-        <div class="mt-4 overflow-x-auto">
+        <x-scroll-box class="mt-4">
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Ingredient') }}</flux:table.column>
@@ -180,7 +180,7 @@ new #[Title('Inventory report')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
     @endif
 
     <flux:heading size="lg" class="mt-8">{{ __('Movement') }}</flux:heading>
@@ -193,7 +193,7 @@ new #[Title('Inventory report')] class extends Component {
             <flux:callout.text>{{ __('No receipt, usage or adjustment was recorded on these days.') }}</flux:callout.text>
         </flux:callout>
     @else
-        <div class="overflow-x-auto">
+        <x-scroll-box>
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Ingredient') }}</flux:table.column>
@@ -228,6 +228,6 @@ new #[Title('Inventory report')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
     @endif
 </section>

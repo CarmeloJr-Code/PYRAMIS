@@ -457,4 +457,46 @@ class ReportsTest extends TestCase
         $this->assertSame('2026-08-25', $report->instance()->range()->previousFrom());
         $this->assertSame('2026-08-31', $report->instance()->range()->previousTo());
     }
+
+    public function test_the_sales_chart_has_every_day_of_the_range_with_quiet_days_at_zero(): void
+    {
+        $this->sale($this->main, $this->today().' 09:00:00', 2, '500.00');
+
+        $report = Livewire::actingAs(User::factory()->administrator()->create())
+            ->test('pages::employee.reports.sales')
+            ->set('from', now()->subDays(2)->toDateString())
+            ->set('to', $this->today())
+            ->assertSee('Takings each day')
+            ->assertSee('Top 1 by takings');
+
+        $days = $report->instance()->chartDays();
+
+        $this->assertCount(3, $days);
+        $this->assertEquals(0, $days[0]['value']);
+        $this->assertEquals(0, $days[1]['value']);
+        $this->assertEquals(1000, $days[2]['value']);
+    }
+
+    public function test_the_production_chart_has_every_day_of_the_range_with_quiet_days_at_zero(): void
+    {
+        $recipe = Recipe::factory()->create();
+
+        ProductionRun::factory()->quantity(12)->create([
+            'recipe_id' => $recipe->id,
+            'product_variant_id' => $recipe->product_variant_id,
+            'produced_at' => now()->setTime(6, 0),
+        ]);
+
+        $report = Livewire::actingAs(User::factory()->administrator()->create())
+            ->test('pages::employee.reports.production')
+            ->set('from', now()->subDays(2)->toDateString())
+            ->set('to', $this->today())
+            ->assertSee('Items baked each day');
+
+        $days = $report->instance()->chartDays();
+
+        $this->assertCount(3, $days);
+        $this->assertSame(0, $days[0]['value']);
+        $this->assertSame(12, $days[2]['value']);
+    }
 }

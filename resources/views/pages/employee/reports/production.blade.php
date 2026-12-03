@@ -97,6 +97,26 @@ new #[Title('Production report')] class extends Component {
     }
 
     /**
+     * Every day in the range, a day with nothing on it counted as zero, so the
+     * chart has no gaps that look like missing records.
+     *
+     * @return list<array{label: string, value: int|float}>
+     */
+    #[Computed]
+    public function chartDays(): array
+    {
+        $byDay = $this->daily->keyBy('day');
+        $days = [];
+
+        for ($day = $this->range->start; $day->lessThanOrEqualTo($this->range->end); $day = $day->addDay()) {
+            $row = $byDay->get($day->toDateString(), ['units' => 0]);
+            $days[] = ['label' => $day->format('j M'), 'value' => $row['units']];
+        }
+
+        return $days;
+    }
+
+    /**
      * The biggest day's output, so the bars have something to scale against.
      */
     #[Computed]
@@ -170,9 +190,18 @@ new #[Title('Production report')] class extends Component {
             <flux:callout.text>{{ __('No production run was logged on these days.') }}</flux:callout.text>
         </flux:callout>
     @else
+        <flux:card class="mt-8">
+            <flux:heading size="lg">{{ __('Items baked each day') }}</flux:heading>
+            <x-chart.line
+                class="mt-4"
+                :points="$this->chartDays"
+                :label="__('Items baked each day from :from to :to.', ['from' => $this->range->from(), 'to' => $this->range->to()])"
+            />
+        </flux:card>
+
         <flux:heading size="lg" class="mt-8">{{ __('History') }}</flux:heading>
 
-        <div class="mt-4 overflow-x-auto">
+        <x-scroll-box class="mt-4">
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Day') }}</flux:table.column>
@@ -199,11 +228,25 @@ new #[Title('Production report')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
 
         <flux:heading size="lg" class="mt-8">{{ __('Output by size') }}</flux:heading>
 
-        <div class="mt-4 overflow-x-auto">
+        @php($topSizes = $this->byVariant->sortByDesc('units')->take(8)->values())
+
+        <flux:card class="mt-4">
+            <flux:heading>{{ __('Top :count by items baked', ['count' => $topSizes->count()]) }}</flux:heading>
+            <x-chart.bars
+                class="mt-4"
+                :rows="$topSizes->map(fn (array $row): array => [
+                    'label' => $row['product'].' · '.$row['size'],
+                    'value' => $row['units'],
+                ])->all()"
+                :label="__('Items baked for the :count most-baked sizes.', ['count' => $topSizes->count()])"
+            />
+        </flux:card>
+
+        <x-scroll-box class="mt-4">
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Product') }}</flux:table.column>
@@ -223,6 +266,6 @@ new #[Title('Production report')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
     @endif
 </section>

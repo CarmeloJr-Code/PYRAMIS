@@ -163,7 +163,22 @@ new #[Title('Outlet performance')] class extends Component {
 
     <flux:heading size="lg" class="mt-8">{{ __('Location by location') }}</flux:heading>
 
-    <div class="mt-4 overflow-x-auto">
+    <flux:card class="mt-4">
+        <x-chart.bars
+            :rows="collect($this->rows)->sortByDesc('takings')->map(fn (array $row): array => [
+                'label' => $row['outlet']->name,
+                'value' => $row['takings'],
+                'display' => '₱'.number_format($row['takings'] / 100, 2),
+                'compare' => $row['spent'],
+                'compareDisplay' => '₱'.number_format($row['spent'] / 100, 2),
+            ])->values()->all()"
+            :label="__('Takings compared with spending at each location.')"
+            :value-label="__('Takings')"
+            :compare-label="__('Spending')"
+        />
+    </flux:card>
+
+    <x-scroll-box class="mt-4">
         <flux:table>
             <flux:table.columns>
                 <flux:table.column>{{ __('Outlet') }}</flux:table.column>
@@ -210,5 +225,5 @@ new #[Title('Outlet performance')] class extends Component {
                 @endforeach
             </flux:table.rows>
         </flux:table>
-    </div>
+    </x-scroll-box>
 </section>

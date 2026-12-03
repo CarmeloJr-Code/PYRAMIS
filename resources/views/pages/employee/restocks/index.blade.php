@@ -109,7 +109,7 @@ new #[Title('Restocking')] class extends Component {
             </flux:callout.text>
         </flux:callout>
     @else
-        <div class="overflow-x-auto">
+        <x-scroll-box>
             <flux:table :paginate="$this->restocks">
                 <flux:table.columns>
                     <flux:table.column>{{ __('Restock') }}</flux:table.column>
@@ -145,6 +145,6 @@ new #[Title('Restocking')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
     @endif
 </section>

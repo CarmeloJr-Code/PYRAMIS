@@ -161,7 +161,7 @@ new class extends Component {
                     <flux:callout.text>{{ __('This shift is on the schedule but has nobody working it.') }}</flux:callout.text>
                 </flux:callout>
             @else
-                <div class="mt-4 overflow-x-auto">
+                <x-scroll-box class="mt-4">
                     <flux:table>
                         <flux:table.columns>
                             <flux:table.column>{{ __('Employee') }}</flux:table.column>
@@ -192,7 +192,7 @@ new class extends Component {
                             @endforeach
                         </flux:table.rows>
                     </flux:table>
-                </div>
+                </x-scroll-box>
             @endif
         </div>
 

@@ -194,7 +194,7 @@ new #[Title('Expense report')] class extends Component {
     @else
         <flux:heading size="lg" class="mt-8">{{ __('By category') }}</flux:heading>
 
-        <div class="mt-4 overflow-x-auto">
+        <x-scroll-box class="mt-4">
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Category') }}</flux:table.column>
@@ -225,12 +225,23 @@ new #[Title('Expense report')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
 
         <flux:heading size="lg" class="mt-8">{{ __('By location') }}</flux:heading>
         <flux:text class="mt-1">{{ __('Every location over the same dates, no matter what the filter above is set to.') }}</flux:text>
 
-        <div class="mt-4 overflow-x-auto">
+        <flux:card class="mt-4">
+            <x-chart.bars
+                :rows="$this->byOutlet->sortByDesc('total')->map(fn (array $row): array => [
+                    'label' => $row['name'],
+                    'value' => $row['total'],
+                    'display' => '₱'.number_format($row['total'] / 100, 2),
+                ])->values()->all()"
+                :label="__('Spending at each location.')"
+            />
+        </flux:card>
+
+        <x-scroll-box class="mt-4">
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Location') }}</flux:table.column>
@@ -248,6 +259,6 @@ new #[Title('Expense report')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
     @endif
 </section>

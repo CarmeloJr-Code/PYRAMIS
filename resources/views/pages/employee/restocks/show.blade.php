@@ -259,7 +259,7 @@ new class extends Component {
                     <flux:button variant="primary" type="submit" class="self-start">{{ __('Save prepared quantities') }}</flux:button>
                 </form>
             @else
-                <div class="mt-4 overflow-x-auto">
+                <x-scroll-box class="mt-4">
                     <flux:table>
                         <flux:table.columns>
                             <flux:table.column>{{ __('Product') }}</flux:table.column>
@@ -281,7 +281,7 @@ new class extends Component {
                             @endforeach
                         </flux:table.rows>
                     </flux:table>
-                </div>
+                </x-scroll-box>
             @endif
         </div>
 

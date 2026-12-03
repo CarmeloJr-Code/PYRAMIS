@@ -216,7 +216,7 @@ new #[Title('Expenses')] class extends Component {
             <flux:callout.text>{{ __('No expenses match these dates and filters.') }}</flux:callout.text>
         </flux:callout>
     @else
-        <div class="overflow-x-auto">
+        <x-scroll-box>
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Date') }}</flux:table.column>
@@ -272,6 +272,6 @@ new #[Title('Expenses')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
     @endif
 </section>

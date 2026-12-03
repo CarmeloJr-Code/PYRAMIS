@@ -558,7 +558,7 @@ new #[Title('Dashboard')] class extends Component {
                 <flux:card data-test="restocks-to-prepare">
                     <flux:heading>{{ __('Restocks to prepare') }}</flux:heading>
 
-                    <div class="mt-3 grid gap-1">
+                    <div class="mt-3 grid max-h-72 gap-1 overflow-y-auto">
                         @forelse ($this->restocksToPrepare as $restock)
                             <a wire:key="restock-{{ $restock->id }}" href="{{ route('employee.restocks.show', $restock) }}" wire:navigate class="flex items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-zinc-50 dark:hover:bg-white/5">
                                 <span class="min-w-0">

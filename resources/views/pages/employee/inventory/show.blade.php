@@ -316,7 +316,7 @@ new class extends Component {
                         <flux:callout.text>{{ __('Record a receipt to give this ingredient its opening stock.') }}</flux:callout.text>
                     </flux:callout>
                 @else
-                    <div class="overflow-x-auto">
+                    <x-scroll-box>
                         <flux:table>
                             <flux:table.columns>
                                 <flux:table.column>{{ __('When') }}</flux:table.column>
@@ -348,7 +348,7 @@ new class extends Component {
                                 @endforeach
                             </flux:table.rows>
                         </flux:table>
-                    </div>
+                    </x-scroll-box>
                 @endif
             </div>
         </div>

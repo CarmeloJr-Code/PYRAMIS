@@ -286,7 +286,7 @@ new #[Title('Production runs')] class extends Component {
                             </flux:callout>
                         @endunless
 
-                        <div class="mt-3 overflow-x-auto">
+                        <x-scroll-box class="mt-3">
                             <flux:table>
                                 <flux:table.columns>
                                     <flux:table.column>{{ __('Ingredient') }}</flux:table.column>
@@ -318,7 +318,7 @@ new #[Title('Production runs')] class extends Component {
                                     @endforeach
                                 </flux:table.rows>
                             </flux:table>
-                        </div>
+                        </x-scroll-box>
                     </div>
                 @endif
             @endif
@@ -345,7 +345,7 @@ new #[Title('Production runs')] class extends Component {
                     @endforeach
                 </div>
 
-                <div class="mt-4 overflow-x-auto">
+                <x-scroll-box class="mt-4">
                     <flux:table>
                         <flux:table.columns>
                             <flux:table.column>{{ __('Run') }}</flux:table.column>
@@ -375,7 +375,7 @@ new #[Title('Production runs')] class extends Component {
                             @endforeach
                         </flux:table.rows>
                     </flux:table>
-                </div>
+                </x-scroll-box>
             @endif
         </div>
     </div>

@@ -113,7 +113,7 @@ new #[Title('Employees')] class extends Component {
         </flux:badge>
     </div>
 
-    <div class="overflow-x-auto">
+    <x-scroll-box>
         <flux:table>
             <flux:table.columns>
                 <flux:table.column>{{ __('Employee') }}</flux:table.column>
@@ -156,5 +156,5 @@ new #[Title('Employees')] class extends Component {
                 @endforeach
             </flux:table.rows>
         </flux:table>
-    </div>
+    </x-scroll-box>
 </section>

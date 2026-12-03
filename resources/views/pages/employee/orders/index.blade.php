@@ -420,7 +420,7 @@ new #[Title('Orders')] class extends Component {
                 {{ __('Due for pickup on :day', ['day' => \Carbon\CarbonImmutable::parse($pickupDay)->format('j M')]) }}
             </flux:heading>
 
-            <div class="overflow-x-auto">
+            <x-scroll-box>
                 <flux:table>
                     <flux:table.columns>
                         <flux:table.column>{{ __('Product') }}</flux:table.column>
@@ -453,7 +453,7 @@ new #[Title('Orders')] class extends Component {
                         @endforeach
                     </flux:table.rows>
                 </flux:table>
-            </div>
+            </x-scroll-box>
         </div>
     @endif
 
@@ -471,7 +471,7 @@ new #[Title('Orders')] class extends Component {
             <flux:callout.text>{{ __('No orders match this filter.') }}</flux:callout.text>
         </flux:callout>
     @else
-        <div class="overflow-x-auto">
+        <x-scroll-box>
             <flux:table :paginate="$this->orders">
                 <flux:table.columns>
                     <flux:table.column>{{ __('Reference') }}</flux:table.column>
@@ -517,6 +517,6 @@ new #[Title('Orders')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
     @endif
 </section>

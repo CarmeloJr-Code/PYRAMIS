@@ -70,7 +70,7 @@ new #[Title('Messages')] class extends Component {
             <flux:callout.text>{{ __('Start one to message a colleague about the day\'s work.') }}</flux:callout.text>
         </flux:callout>
     @else
-        <div class="flex flex-col gap-3">
+        <div class="flex max-h-[36rem] flex-col gap-3 overflow-y-auto pe-1" tabindex="0" role="region" aria-label="{{ __('Conversations') }}">
             @foreach ($this->conversations as $conversation)
                 @php($unread = $conversation->unreadCountFor(auth()->user()))
 

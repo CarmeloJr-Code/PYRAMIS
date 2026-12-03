@@ -299,7 +299,7 @@ new #[Title('Ingredient usage')] class extends Component {
                     @endforeach
                 </div>
 
-                <div class="mt-4 overflow-x-auto">
+                <x-scroll-box class="mt-4">
                     <flux:table>
                         <flux:table.columns>
                             <flux:table.column>{{ __('Time') }}</flux:table.column>
@@ -331,7 +331,7 @@ new #[Title('Ingredient usage')] class extends Component {
                             @endforeach
                         </flux:table.rows>
                     </flux:table>
-                </div>
+                </x-scroll-box>
             @endif
         </div>
     </div>

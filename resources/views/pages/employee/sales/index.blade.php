@@ -235,7 +235,7 @@ new #[Title('Sales')] class extends Component {
             </flux:callout.text>
         </flux:callout>
     @else
-        <div class="overflow-x-auto">
+        <x-scroll-box>
             <flux:table :paginate="$this->sales">
                 <flux:table.columns>
                     <flux:table.column>{{ __('Sale') }}</flux:table.column>
@@ -281,7 +281,7 @@ new #[Title('Sales')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
     @endif
 
     <flux:modal name="void-sale" class="max-w-lg">

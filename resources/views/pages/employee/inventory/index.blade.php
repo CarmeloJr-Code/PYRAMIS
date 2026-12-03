@@ -90,7 +90,7 @@ new #[Title('Inventory')] class extends Component {
             <flux:callout.text>{{ __('Add the first ingredient to start tracking stock.') }}</flux:callout.text>
         </flux:callout>
     @else
-        <div class="overflow-x-auto">
+        <x-scroll-box>
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Ingredient') }}</flux:table.column>
@@ -131,6 +131,6 @@ new #[Title('Inventory')] class extends Component {
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </div>
+        </x-scroll-box>
     @endif
 </section>

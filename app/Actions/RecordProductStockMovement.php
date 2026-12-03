@@ -69,7 +69,15 @@ class RecordProductStockMovement
             throw new RuntimeException('Removing stock needs a photo of the spoilage or damage.');
         }
 
-        return DB::transaction(function () use ($productVariant, $outlet, $employee, $type, $quantity, $note, $productionRun, $restock, $sale, $evidence): ProductStockMovement {
+        // Read before the shelf is locked, so a file that cannot be read stops
+        // here rather than inside the transaction.
+        $photo = $evidence?->get();
+
+        if ($photo === false) {
+            throw new RuntimeException('The photo could not be read. Please attach it again.');
+        }
+
+        return DB::transaction(function () use ($productVariant, $outlet, $employee, $type, $quantity, $note, $productionRun, $restock, $sale, $evidence, $photo): ProductStockMovement {
             // Lock the location rather than the ledger: two people drawing the
             // same shelf down at once would otherwise both read the old balance
             // and between them take more than is there.
@@ -96,7 +104,7 @@ class RecordProductStockMovement
                 'sale_id' => $sale?->id,
                 'recorded_by' => $employee->id,
                 'note' => $note ?: null,
-                'evidence' => $evidence === null ? null : base64_encode($evidence->get()),
+                'evidence' => $photo === null ? null : base64_encode($photo),
                 'evidence_mime' => $evidence?->getMimeType(),
                 'occurred_at' => now(),
             ]);

@@ -49,11 +49,11 @@ class CashierJourneyTest extends DuskTestCase
                 ->press('Log in')
 
                 ->waitForLocation('/employee/dashboard')
-                ->assertSee('Josie Cruz')
+                ->waitForText('Josie Cruz')
 
                 ->clickLink('Orders')
                 ->waitForLocation('/employee/orders')
-                ->assertSee($order->reference)
+                ->waitForText($order->reference)
                 ->assertSee('Ana Reyes')
                 ->waitForNavigate()->clickLink('Open')
 
@@ -64,23 +64,23 @@ class CashierJourneyTest extends DuskTestCase
                 ->type('amount', '2500.00')
                 ->type('gcash_reference', '1234 567 890123')
                 ->waitForLivewire()->press('Confirm payment')
-                ->assertSee('Paid ₱2,500.00 by GCash')
+                ->waitForText('Paid ₱2,500.00 by GCash')
 
                 // One step at a time, and never two: the button naming the next
                 // step is the workflow the order enforces server-side.
                 ->assertSee('Mark as Preparing')
                 ->waitForLivewire()->press('Mark as Preparing')
-                ->assertSee('Mark as Ready for pickup')
+                ->waitForText('Mark as Ready for pickup')
                 ->waitForLivewire()->press('Mark as Ready for pickup')
-                ->assertSee('Mark as Completed')
+                ->waitForText('Mark as Completed')
                 ->waitForLivewire()->press('Mark as Completed')
-                ->assertSee('can no longer be changed');
+                ->waitForText('can no longer be changed');
 
             $sale = Sale::query()->latest('id')->firstOrFail();
 
             $browser->waitForNavigate()->clickLink('Sales')
                 ->waitForLocation('/employee/sales')
-                ->assertSee($sale->reference)
+                ->waitForText($sale->reference)
                 ->assertSee('Mall Kiosk')
                 ->assertSee('₱2,500.00');
         });

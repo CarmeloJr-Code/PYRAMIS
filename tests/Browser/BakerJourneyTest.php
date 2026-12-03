@@ -52,11 +52,11 @@ class BakerJourneyTest extends DuskTestCase
                 ->press('Log in')
 
                 ->waitForLocation('/employee/dashboard')
-                ->assertSee('Ramon Diaz')
+                ->waitForText('Ramon Diaz')
 
                 ->clickLink('Production')
                 ->waitForLocation('/employee/production')
-                ->assertSee('Recipes')
+                ->waitForText('Recipes')
 
                 // By address rather than by text: all three cards on the hub
                 // open with a link that says "Open".
@@ -76,7 +76,7 @@ class BakerJourneyTest extends DuskTestCase
 
                 ->waitForNavigate()->clickLink('Restocking')
                 ->waitForLocation('/employee/restocks')
-                ->assertSee($restock->reference)
+                ->waitForText($restock->reference)
                 ->waitForNavigate()->clickLink('Open')
 
                 ->waitForText('Nothing has been set aside yet')

@@ -48,11 +48,11 @@ class AdministratorJourneyTest extends DuskTestCase
                 ->press('Log in')
 
                 ->waitForLocation('/employee/dashboard')
-                ->assertSee('Welcome, Lita Santos')
+                ->waitForText('Welcome, Lita Santos')
 
                 ->clickLink('Workforce')
                 ->waitForLocation('/employee/workforce')
-                ->assertSee('Morning bake')
+                ->waitForText('Morning bake')
                 ->assertSee('Ramon Diaz')
 
                 ->waitForNavigate()->clickLink('Restocking')
@@ -73,12 +73,12 @@ class AdministratorJourneyTest extends DuskTestCase
 
                 ->waitForNavigate()->clickLink('Reports')
                 ->waitForLocation('/employee/reports')
-                ->assertSee('Sales')
+                ->waitForText('Sales')
                 ->assertSee('Workforce')
 
                 ->waitForNavigate()->click('a[href$="/employee/reports/sales"]')
                 ->waitForLocation('/employee/reports/sales')
-                ->assertSee('Takings')
+                ->waitForText('Takings')
 
                 ->waitForNavigate()->clickLink('Forecast')
                 ->waitForLocation('/employee/forecast')

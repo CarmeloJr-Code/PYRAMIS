@@ -47,4 +47,12 @@ class ProductStockMovementTypeTest extends TestCase
         $this->assertFalse(ProductStockMovementType::Transfer->requiresNote());
         $this->assertFalse(ProductStockMovementType::Sale->requiresNote());
     }
+
+    public function test_only_a_removal_by_hand_needs_a_photo_as_proof(): void
+    {
+        $this->assertTrue(ProductStockMovementType::Adjustment->removalRequiresEvidence());
+        $this->assertFalse(ProductStockMovementType::Produced->removalRequiresEvidence());
+        $this->assertFalse(ProductStockMovementType::Transfer->removalRequiresEvidence());
+        $this->assertFalse(ProductStockMovementType::Sale->removalRequiresEvidence());
+    }
 }

@@ -54,4 +54,16 @@ class ProductStockMovementFactory extends Factory
             'note' => $note,
         ]);
     }
+
+    /**
+     * Indicate that a photo of the spoilage or damage was filed with it. The
+     * bytes stand in for a JPG; nothing reads them as an image here.
+     */
+    public function withEvidence(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'evidence' => base64_encode('not really a jpeg'),
+            'evidence_mime' => 'image/jpeg',
+        ]);
+    }
 }

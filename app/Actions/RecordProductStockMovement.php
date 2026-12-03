@@ -10,6 +10,7 @@ use App\Models\ProductVariant;
 use App\Models\Restock;
 use App\Models\Sale;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -30,6 +31,7 @@ class RecordProductStockMovement
      * @param  ProductionRun|null  $productionRun  The bake this came out of, when it came from one.
      * @param  Restock|null  $restock  The transfer this was one half of, when it was.
      * @param  Sale|null  $sale  The sale that rang it up, when one did.
+     * @param  UploadedFile|null  $evidence  A photo of the spoilage or damage, which a removal by hand must carry.
      *
      * @throws RuntimeException when the movement is not a legal one
      */
@@ -43,6 +45,7 @@ class RecordProductStockMovement
         ?ProductionRun $productionRun = null,
         ?Restock $restock = null,
         ?Sale $sale = null,
+        ?UploadedFile $evidence = null,
     ): ProductStockMovement {
         $note = $note === null ? null : trim($note);
 
@@ -62,7 +65,11 @@ class RecordProductStockMovement
             throw new RuntimeException("A {$type->label()} needs a reason.");
         }
 
-        return DB::transaction(function () use ($productVariant, $outlet, $employee, $type, $quantity, $note, $productionRun, $restock, $sale): ProductStockMovement {
+        if ($quantity < 0 && $type->removalRequiresEvidence() && $evidence === null) {
+            throw new RuntimeException('Removing stock needs a photo of the spoilage or damage.');
+        }
+
+        return DB::transaction(function () use ($productVariant, $outlet, $employee, $type, $quantity, $note, $productionRun, $restock, $sale, $evidence): ProductStockMovement {
             // Lock the location rather than the ledger: two people drawing the
             // same shelf down at once would otherwise both read the old balance
             // and between them take more than is there.
@@ -89,6 +96,8 @@ class RecordProductStockMovement
                 'sale_id' => $sale?->id,
                 'recorded_by' => $employee->id,
                 'note' => $note ?: null,
+                'evidence' => $evidence === null ? null : base64_encode($evidence->get()),
+                'evidence_mime' => $evidence?->getMimeType(),
                 'occurred_at' => now(),
             ]);
         });

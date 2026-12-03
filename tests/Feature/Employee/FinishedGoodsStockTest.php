@@ -17,6 +17,7 @@ use App\Models\RecipeItem;
 use App\Models\User;
 use Database\Seeders\OutletSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 use RuntimeException;
 use Tests\TestCase;
@@ -33,6 +34,14 @@ class FinishedGoodsStockTest extends TestCase
         return ProductVariant::factory()
             ->for(Product::factory()->create(['name' => $product]))
             ->create(['name' => $size]);
+    }
+
+    /**
+     * A real picture, standing in for a photo of a spoiled tray.
+     */
+    private function photo(string $as = 'spoiled.jpg'): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent($as, (string) file_get_contents(base_path('tests/Fixtures/product-photos/card.jpg')));
     }
 
     public function test_only_administrators_and_bakers_may_open_the_shelf(): void
@@ -123,6 +132,7 @@ class FinishedGoodsStockTest extends TestCase
             ->set('direction', 'out')
             ->set('quantity', '2')
             ->set('note', 'Tray dropped')
+            ->set('evidence', $this->photo())
             ->call('adjust')
             ->assertHasNoErrors();
 
@@ -133,7 +143,12 @@ class FinishedGoodsStockTest extends TestCase
             'type' => ProductStockMovementType::Adjustment->value,
             'quantity' => -2,
             'note' => 'Tray dropped',
+            'evidence_mime' => 'image/jpeg',
         ]);
+
+        $removal = ProductStockMovement::query()->where('quantity', -2)->sole();
+
+        $this->assertSame(file_get_contents(base_path('tests/Fixtures/product-photos/card.jpg')), base64_decode((string) $removal->evidence));
     }
 
     public function test_an_adjustment_without_a_reason_is_refused(): void
@@ -165,6 +180,7 @@ class FinishedGoodsStockTest extends TestCase
             ->set('direction', 'out')
             ->set('quantity', '4')
             ->set('note', 'Miscounted')
+            ->set('evidence', $this->photo())
             ->call('adjust')
             ->assertHasErrors('quantity');
 
@@ -208,5 +224,128 @@ class FinishedGoodsStockTest extends TestCase
 
         $this->assertTrue(Outlet::mainBranch()->is_main_branch);
         $this->assertSame('Main Branch', Outlet::mainBranch()->name);
+    }
+
+    public function test_a_removal_without_a_photo_is_refused(): void
+    {
+        $mainBranch = Outlet::factory()->mainBranch()->create();
+        $variant = $this->variant('Ube Cake', 'Round (7x3)');
+
+        ProductStockMovement::factory()->for($variant, 'productVariant')->for($mainBranch)->quantity(12)->create();
+
+        Livewire::actingAs(User::factory()->baker()->create())
+            ->test('pages::employee.inventory.finished-goods')
+            ->set('product_variant_id', $variant->id)
+            ->set('direction', 'out')
+            ->set('quantity', '2')
+            ->set('note', 'Spoiled overnight')
+            ->call('adjust')
+            ->assertHasErrors(['evidence' => 'required']);
+
+        $this->assertSame(12, $variant->stockAt($mainBranch));
+        $this->assertSame(1, ProductStockMovement::count());
+    }
+
+    public function test_a_file_that_is_not_a_picture_is_refused_as_proof(): void
+    {
+        $mainBranch = Outlet::factory()->mainBranch()->create();
+        $variant = $this->variant('Ube Cake', 'Round (7x3)');
+
+        ProductStockMovement::factory()->for($variant, 'productVariant')->for($mainBranch)->quantity(12)->create();
+
+        Livewire::actingAs(User::factory()->baker()->create())
+            ->test('pages::employee.inventory.finished-goods')
+            ->set('product_variant_id', $variant->id)
+            ->set('direction', 'out')
+            ->set('quantity', '2')
+            ->set('note', 'Spoiled overnight')
+            ->set('evidence', UploadedFile::fake()->createWithContent('notes.pdf', '%PDF-1.4 not a photo'))
+            ->call('adjust')
+            ->assertHasErrors('evidence');
+
+        $this->assertSame(12, $variant->stockAt($mainBranch));
+    }
+
+    public function test_adding_stock_needs_no_photo(): void
+    {
+        $mainBranch = Outlet::factory()->mainBranch()->create();
+        $variant = $this->variant('Ube Cake', 'Round (7x3)');
+
+        Livewire::actingAs(User::factory()->baker()->create())
+            ->test('pages::employee.inventory.finished-goods')
+            ->set('product_variant_id', $variant->id)
+            ->set('direction', 'in')
+            ->set('quantity', '3')
+            ->set('note', 'Found a tray in the chiller')
+            ->call('adjust')
+            ->assertHasNoErrors();
+
+        $this->assertSame(3, $variant->stockAt($mainBranch));
+        $this->assertDatabaseHas('product_stock_movements', ['quantity' => 3, 'evidence_mime' => null]);
+    }
+
+    public function test_the_writer_refuses_a_removal_by_hand_without_a_photo(): void
+    {
+        $mainBranch = Outlet::factory()->mainBranch()->create();
+        $variant = $this->variant('Ube Cake', 'Round (7x3)');
+
+        ProductStockMovement::factory()->for($variant, 'productVariant')->for($mainBranch)->quantity(12)->create();
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('needs a photo');
+
+        app(RecordProductStockMovement::class)->handle(
+            $variant,
+            $mainBranch,
+            User::factory()->baker()->create(),
+            ProductStockMovementType::Adjustment,
+            -2,
+            'Spoiled overnight',
+        );
+    }
+
+    public function test_the_shelf_history_links_to_the_photo_of_a_removal(): void
+    {
+        $mainBranch = Outlet::factory()->mainBranch()->create();
+        $variant = $this->variant('Ube Cake', 'Round (7x3)');
+
+        $removal = ProductStockMovement::factory()->for($variant, 'productVariant')->for($mainBranch)
+            ->adjustment(-1, 'Crushed in transit')->withEvidence()->create();
+
+        Livewire::actingAs(User::factory()->administrator()->create())
+            ->test('pages::employee.inventory.finished-goods')
+            ->assertSee('Crushed in transit')
+            ->assertSee(route('employee.inventory.evidence', $removal), false);
+    }
+
+    public function test_the_photo_is_served_only_to_those_who_open_the_shelf(): void
+    {
+        $mainBranch = Outlet::factory()->mainBranch()->create();
+        $variant = $this->variant('Ube Cake', 'Round (7x3)');
+
+        $removal = ProductStockMovement::factory()->for($variant, 'productVariant')->for($mainBranch)
+            ->adjustment(-1, 'Crushed in transit')->withEvidence()->create();
+
+        $url = route('employee.inventory.evidence', $removal);
+
+        $this->get($url)->assertRedirect(route('login'));
+
+        $this->actingAs(User::factory()->cashier()->create())->get($url)->assertForbidden();
+
+        $response = $this->actingAs(User::factory()->baker()->create())->get($url)->assertOk();
+
+        $response->assertHeader('Content-Type', 'image/jpeg');
+        $this->assertSame('not really a jpeg', $response->getContent());
+    }
+
+    public function test_a_movement_without_a_photo_has_none_to_serve(): void
+    {
+        $mainBranch = Outlet::factory()->mainBranch()->create();
+
+        $movement = ProductStockMovement::factory()->for($mainBranch)->quantity(5)->create();
+
+        $this->actingAs(User::factory()->administrator()->create())
+            ->get(route('employee.inventory.evidence', $movement))
+            ->assertNotFound();
     }
 }

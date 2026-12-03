@@ -90,4 +90,14 @@ enum ProductStockMovementType: string
     {
         return $this === self::Adjustment;
     }
+
+    /**
+     * Whether taking stock away this way needs a photo of the spoilage or
+     * damage. Only a removal by hand does: a sale or a transfer is its own
+     * proof of where the goods went.
+     */
+    public function removalRequiresEvidence(): bool
+    {
+        return $this === self::Adjustment;
+    }
 }

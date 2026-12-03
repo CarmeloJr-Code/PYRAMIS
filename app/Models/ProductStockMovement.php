@@ -6,6 +6,7 @@ use App\Enums\ProductStockMovementType;
 use Carbon\CarbonImmutable;
 use Database\Factories\ProductStockMovementFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -29,6 +30,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $sale_id
  * @property int $recorded_by
  * @property string|null $note
+ * @property string|null $evidence
+ * @property string|null $evidence_mime
  * @property CarbonImmutable $occurred_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -43,8 +46,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'sale_id',
     'recorded_by',
     'note',
+    'evidence',
+    'evidence_mime',
     'occurred_at',
 ])]
+#[Hidden(['evidence'])]
 class ProductStockMovement extends Model
 {
     /** @use HasFactory<ProductStockMovementFactory> */
@@ -133,6 +139,30 @@ class ProductStockMovement extends Model
     protected function at(Builder $query, Outlet $outlet): void
     {
         $query->where('outlet_id', $outlet->id);
+    }
+
+    /**
+     * Everything but the evidence photo itself, which is a few hundred
+     * kilobytes of base64 that only the evidence route ever needs.
+     *
+     * @param  Builder<ProductStockMovement>  $query
+     */
+    #[Scope]
+    protected function withoutEvidence(Builder $query): void
+    {
+        $query->select([
+            'id', 'product_variant_id', 'outlet_id', 'type', 'quantity', 'production_run_id',
+            'restock_id', 'sale_id', 'recorded_by', 'note', 'evidence_mime', 'occurred_at',
+            'created_at', 'updated_at',
+        ]);
+    }
+
+    /**
+     * Whether a photo of the spoilage or damage was filed with it.
+     */
+    public function hasEvidence(): bool
+    {
+        return $this->evidence_mime !== null;
     }
 
     /**

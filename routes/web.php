@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Employee\ExpenseReceiptController;
 use App\Http\Controllers\Employee\OrderReceiptController;
+use App\Http\Controllers\Employee\StockEvidenceController;
 use App\Http\Controllers\Employee\SummaryReportController;
 use App\Http\Controllers\ProductPhotoController;
 use App\Http\Middleware\EnsureEmployeeIsActive;
@@ -121,6 +122,7 @@ Route::middleware(['auth', 'verified', EnsureEmployeeIsActive::class])->domain($
         Route::livewire('inventory/create', 'pages::employee.inventory.manage')->name('inventory.create');
         Route::livewire('inventory/usage', 'pages::employee.inventory.usage')->name('inventory.usage');
         Route::livewire('inventory/finished-goods', 'pages::employee.inventory.finished-goods')->name('inventory.finished');
+        Route::get('inventory/finished-goods/{productStockMovement}/evidence', StockEvidenceController::class)->name('inventory.evidence');
         Route::livewire('inventory/{ingredient}', 'pages::employee.inventory.show')->name('inventory.show');
         Route::livewire('inventory/{ingredient}/edit', 'pages::employee.inventory.manage')->name('inventory.edit');
     });

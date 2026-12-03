@@ -37,8 +37,8 @@ new #[Layout('layouts::storefront')] #[Title('Purple Yam Malaybalay')] class ext
             {{ __('Browse the menu, pre-order what you need, and pick it up at the outlet nearest you. No account required.') }}
         </p>
 
-        {{-- A plain GET form: the menu page reads ?q= and does the searching. --}}
-        <form action="{{ route('products.index') }}" method="get" role="search" class="flex w-full max-w-xl flex-col gap-3 sm:flex-row">
+        {{-- A plain GET form: the menu below reads ?q= and does the searching. --}}
+        <form action="{{ route('home') }}#menu" method="get" role="search" class="flex w-full max-w-xl flex-col gap-3 sm:flex-row">
             <label for="menu-search" class="sr-only">{{ __('Search the menu') }}</label>
             <input
                 id="menu-search"
@@ -51,14 +51,6 @@ new #[Layout('layouts::storefront')] #[Title('Purple Yam Malaybalay')] class ext
                 {{ __('Search') }}
             </button>
         </form>
-
-        <a
-            href="{{ route('products.index') }}"
-            class="rounded-lg bg-white px-5 py-3 text-sm font-semibold text-orchid-800 transition hover:bg-orchid-50"
-            wire:navigate
-        >
-            {{ __('See the menu') }}
-        </a>
     </section>
 
     @if ($this->categories->isNotEmpty())
@@ -67,10 +59,10 @@ new #[Layout('layouts::storefront')] #[Title('Purple Yam Malaybalay')] class ext
 
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ($this->categories as $category)
+                    {{-- Opens the menu below, already narrowed to this category. --}}
                     <a
-                        href="{{ route('products.index', ['category' => $category->slug]) }}"
+                        href="{{ route('home', ['category' => $category->slug]) }}#menu"
                         class="flex flex-col overflow-hidden rounded-xl border border-snow-200 bg-white transition hover:border-orchid-300"
-                        wire:navigate
                     >
                         <img src="{{ $category->imageUrl() }}" alt="" width="400" height="300" loading="lazy" class="aspect-4/3 w-full border-b border-snow-200 object-cover">
 
@@ -85,6 +77,12 @@ new #[Layout('layouts::storefront')] #[Title('Purple Yam Malaybalay')] class ext
             </div>
         </section>
     @endif
+
+    {{-- The whole menu, right on the landing page: the same component as the
+         menu page, so search, filters and stock behave the same in both. --}}
+    <section id="menu" class="scroll-mt-24">
+        <livewire:pages::storefront.products :embedded="true" />
+    </section>
 
     <section class="flex flex-col gap-6">
         <h2 class="text-2xl font-semibold tracking-tight">{{ __('How ordering works') }}</h2>

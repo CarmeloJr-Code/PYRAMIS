@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -18,6 +19,13 @@ new #[Layout('layouts::storefront')] #[Title('Products')] class extends Componen
 
     #[Url(as: 'q', except: '')]
     public string $search = '';
+
+    /**
+     * Whether the menu sits inside the landing page rather than on its own,
+     * where the page already has its main heading.
+     */
+    #[Locked]
+    public bool $embedded = false;
 
     /**
      * The categories a customer can filter by.
@@ -119,7 +127,11 @@ new #[Layout('layouts::storefront')] #[Title('Products')] class extends Componen
 {{-- Polled, so the units shown as left today follow the shelf while the menu sits open. --}}
 <div wire:poll.60s class="flex flex-col gap-8">
     <header class="flex flex-col gap-3">
-        <h1 class="text-3xl font-semibold tracking-tight">{{ __('The menu') }}</h1>
+        @if ($embedded)
+            <h2 class="text-3xl font-semibold tracking-tight">{{ __('The menu') }}</h2>
+        @else
+            <h1 class="text-3xl font-semibold tracking-tight">{{ __('The menu') }}</h1>
+        @endif
         <p class="max-w-2xl text-snow-500">{{ __('Every size has its own card, with its price and how many are ready at each pickup outlet. Pick one to order it.') }}</p>
     </header>
 
